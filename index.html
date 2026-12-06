@@ -744,14 +744,34 @@ loop:
         if (currentPort && currentPort !== port) await window.stopSerialMonitor();
         if (currentPort === port) return;
         if (!port) return;
+        
         const baud = baudRate || parseInt(baudSel.value, 10) || 115200;
+        
         try {
-          if (!port.readable) await port.open({ baudRate: baud });
-          currentPort = port; stopRequested = false; currentWriter = port.writable.getWriter();
-          setToggle(true); setStatus("Connesso @" + baud, "is-connected");
+          // 1. SICUREZZA EXTRA: Se la porta è rimasta "sporca", la forziamo a chiudersi
+          if (port.readable) {
+            try { await port.close(); } catch(_) {}
+          }
+
+          // 2. Apriamo la porta in modo pulito
+          await port.open({ baudRate: baud });
+          
+          currentPort = port; 
+          stopRequested = false; 
+          currentWriter = port.writable.getWriter();
+          
+          setToggle(true); 
+          setStatus("Connesso @" + baud, "is-connected");
           window.logConsole("[Serial] Monitor riavviato @" + baud + " baud\n", "#4ade80");
+          
           readingLoop = readLoop(port);
-        } catch (err) { window.logConsole("[startSerialMonitor ERR] " + err.message + "\n", "#f87171"); }
+        } catch (err) { 
+          // 3. Se c'è un errore, lo mostriamo in rosso e resettiamo i pulsanti
+          window.logConsole("[ERRORE Riconnessione] " + err.message + "\n", "#f87171"); 
+          setToggle(false);
+          setStatus("Disconnesso");
+          currentPort = null;
+        }
       };
 
       window.stopSerialMonitor = async function () {
