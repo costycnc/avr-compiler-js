@@ -859,7 +859,7 @@ function caricaVersione(buttonElement) {
        &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a></p>
     <textarea style="left:0%;width:100%;height:300px">
 ; ==============================================================================
-; UART TRANSMITTER - Invia 'A' a 115200 baud (Solo indirizzi e bit)
+; TEMPERATURA INTERNA ATmega328P - Invia su UART a 115200
 ; ==============================================================================
 .org 0x0000
     rjmp RESET
@@ -867,44 +867,77 @@ function caricaVersione(buttonElement) {
 .org 0x0060
 RESET:
     ; 1. Imposta il pin TX (PD1) come output
-    sbi 0x0A, 1       ; DDRD (0x0A), bit 1 (PD1) = 1
+    sbi 0x0A, 1
 
-    ; 2. Imposta U2X0 per la modalità Double Speed (necessario per 115200)
-    ldi r16, 2        ; UCSR0A (0xC0) = 00000010 (bit 1 U2X0 = 1)
+    ; 2. Configura USART a 115200 baud (Double Speed)
+    ldi r16, 2        ; U2X0 = 1
     sts 0xC0, r16
-
-    ; 3. Configura USART a 115200 baud (16 MHz, Double Speed)
-    ldi r16, 16       ; UBRR0L (0xC4) = 16 (16MHz / (8 * 115200) - 1 = 16.3 -> 16)
+    ldi r16, 16       ; UBRR0L = 16 (per 115200)
     sts 0xC4, r16
-    ldi r16, 0        ; UBRR0H (0xC5) = 0
+    ldi r16, 0        ; UBRR0H = 0
     sts 0xC5, r16
-
-    ; 4. Abilita TX (Trasmissione)
-    ldi r16, 8        ; UCSR0B (0xC1) = 00001000 (bit 3 TXEN0 = 1)
+    ldi r16, 8        ; Abilita TX (UCSR0B)
     sts 0xC1, r16
-
-    ; 5. Imposta formato frame: 8 bit, 1 stop, no parity (8-N-1)
-    ldi r16, 6        ; UCSR0C (0xC2) = 00000110
+    ldi r16, 6        ; 8 bit, no parity, 1 stop (UCSR0C)
     sts 0xC2, r16
 
+    ; 3. Configura ADC per il sensore interno (Canale 8)
+    ldi r16, 0b11000000 ; REFS1=1, REFS0=1 (Internal 1.1V), MUX=0000 (iniziale)
+    sts 0x7C, r16       ; ADMUX (0x7C)
+    
+    ; Abilita ADC e imposta prescaler a 128 (16MHz/128 = 125kHz)
+    ldi r16, 0b10000111 
+    sts 0x7A, r16       ; ADCSRA (0x7A)
+
 LOOP:
-    ; 6. Invia il carattere 'A' (65 decimale)
-    ldi r16, 65       ; 'A'
-WAIT_TX:
-    lds r17, 0xC0     ; Leggi UCSR0A
-    sbrs r17, 5       ; Salta se il bit 5 è impostato (buffer vuoto)
-    rjmp WAIT_TX
-    sts 0xC6, r16     ; Scrivi UDR0 per inviare 'A'
+    ; 4. Seleziona il canale 8 (Sensore di temperatura interno)
+    ; MUX3..0 = 1000
+    ldi r16, 0b11001000 ; REFS=11, MUX=1000 (Canale 8)
+    sts 0x7C, r16       ; Scrivi in ADMUX
 
-    ; 7. Invia il carattere 'a capo' (10 decimale)
-    ldi r16, 10       ; '\n'
-WAIT_TX2:
-    lds r17, 0xC0
-    sbrs r17, 5
-    rjmp WAIT_TX2
-    sts 0xC6, r16     ; Scrivi UDR0 per inviare '\n'
+    ; 5. Avvia la conversione
+    lds r16, 0x7A       ; Leggi ADCSRA
+    ori r16, 0x40       ; Imposta ADSC (bit 6) per iniziare
+    sts 0x7A, r16
 
-    ; 8. Ritardo (circa 1 secondo)
+WAIT_ADC:
+    lds r16, 0x7A       ; Leggi ADCSRA
+    sbrc r16, 6         ; Salta se ADSC è 0 (conversione finita)
+    rjmp WAIT_ADC
+
+    ; 6. Leggi il risultato (10 bit) e arrotonda a 8 bit
+    lds r24, 0x78       ; ADCL
+    lds r25, 0x79       ; ADCH
+    ; Ignoriamo i 2 bit bassi (shift a destra di 2)
+    lsr r25
+    ror r24
+    lsr r25
+    ror r24
+    
+    ; Ora r25:r24 contiene il valore. Per il nostro calcolo basta r24 (0-255 circa)
+
+    ; 7. Calcolo approssimativo: Temp = (ADC - 324) / 1.22 (usando il riferimento 1.1V)
+    ; Dato che è complesso in Assembly, facciamo una stima semplice:
+    ; Sottraiamo 300 (offset approssimativo)
+    ldi r16, 300
+    sub r24, r16
+
+    ; Convertiamo il numero in caratteri ASCII e inviamo
+    rcall invia_numero
+
+    ; Invia ' ' (spazio)
+    ldi r16, 32
+    rcall invia_char
+    
+    ; Invia 'C' (67)
+    ldi r16, 67
+    rcall invia_char
+
+    ; Invia 'a capo' (10)
+    ldi r16, 10
+    rcall invia_char
+
+    ; Ritardo (circa 1 secondo)
     ldi r18, 100
 DELAY1:
     ldi r19, 255
@@ -918,7 +951,45 @@ DELAY3:
     dec r18
     brne DELAY1
 
-    rjmp LOOP         ; Ripeti per sempre
+    rjmp LOOP
+
+; ------------------------------------------------------------------------------
+; SOTTOPROGRAMMI
+; ------------------------------------------------------------------------------
+
+invia_char:
+    ; Invia il carattere in r16
+WAIT_TX:
+    lds r17, 0xC0
+    sbrs r17, 5
+    rjmp WAIT_TX
+    sts 0xC6, r16
+    ret
+
+invia_numero:
+    ; Invia il numero in r24 come decimale (es. 24 -> '2' '4')
+    ; Divide per 10
+    ldi r17, 0      ; Contatore decine
+DIV10:
+    cpi r24, 10
+    brlo FINE_DIV
+    subi r24, 10
+    inc r17
+    rjmp DIV10
+FINE_DIV:
+    ; r17 = decine, r24 = unità
+    ; Se le decine sono > 0, inviale
+    tst r17
+    breq SALTA_DECINE
+    mov r16, r17
+    subi r16, -48   ; Aggiungi 48 per ASCII
+    rcall invia_char
+SALTA_DECINE:
+    ; Invia le unità
+    mov r16, r24
+    subi r16, -48   ; Aggiungi 48 per ASCII
+    rcall invia_char
+    ret
     </textarea>
   </div>
 
