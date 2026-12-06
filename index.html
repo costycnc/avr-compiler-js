@@ -449,12 +449,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 <!---------------------------------------------------------------->
 	
     
-    <!-- 2. BLOCCO CENTRALE (A METÀ) -->
-    <div style="display: flex; gap: 5px; align-items: center; margin: 0 auto;">
-        <b>FOR ARDUINO extern "C"</b>
-        <button onclick="loadtemplate();">Example template</button>
-        <button id="savetemplate">Export template</button>
-    </div>
+
     
     <!-- 3. BLOCCO DI DESTRA -->
     <div style="text-align: right;">
@@ -465,16 +460,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 <hr>
 
     <script>
-function loadtemplate() {
-  fetch("arduino-forum/ledon/ledon.S")
-    .then(response => response.text())
-    .then(text => {
-      document.getElementById("in-asm").value = text;
-    })
-    .catch(error => {
-      console.error("Errore nel caricamento del file:", error);
-    });
-}
+
 
 
 	  	document.getElementById("savetemplate").addEventListener("click", function () {
@@ -996,8 +982,61 @@ SALTA_DECINE:
 
 
 
+<script>
+		  	document.getElementById("save-s").addEventListener("click", function () {
+  const hexText = document.getElementById("in-asm").value;
+  const blob = new Blob([hexText], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "template.S";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
 
 
+	  <div class="w3-container w3-third w3-border">
+   <p><a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
+	   <b>FOR ARDUINO extern "C"</b><button id="savetemplate">Export template</button> 
+       &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a></p>
+    <textarea style="left:0%;width:100%;height:300px">	
+/* 
+===================================================================
+1. ARDUINO CODE (.ino file)
+   Copy and paste this code into your main Arduino sketch tab.
+===================================================================
+extern "C" { 
+    void led_on(); 
+}
+
+void setup() {
+    led_on(); // Calls the Assembly routine once
+}
+
+void loop() {
+    // Left empty: the Assembly function will handle execution
+}
+
+
+ ===================================================================
+ 2. ASSEMBLY CODE (.S file)
+ Click the "Export template" button to save this file 
+ inside the same folder as your main .ino file.
+ ===================================================================
+*/
+.global led_on
+led_on:
+    sbi 0x04, 5    ; Cabinet 4, switch 5 UP: Pin D13 becomes a power output
+    sbi 0x05, 5    ; Cabinet 5, switch 5 UP: Light is ON at full brightness!
+    ret            ; End of function: go back to the main program
+    </textarea>
+  </div>
+
+
+
+
+	
 
 
 
