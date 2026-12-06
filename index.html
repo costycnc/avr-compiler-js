@@ -622,6 +622,13 @@ loop:
             <option value="9600">9600</option>
             <option value="57600">57600</option>
           </select>
+          
+          <!-- CHECKBOX AGGIUNTO QUI -->
+          <label style="display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: #94a3b8; cursor: pointer; margin: 0 5px;">
+            <input type="checkbox" id="chk-raw-mode" style="margin: 0; cursor: pointer;">
+            Dati Grezzi
+          </label>
+
           <button type="button" id="btn-scroll-up">Su</button>
           <button type="button" id="btn-scroll-down">Giu</button>
           <button type="button" id="btn-clear">Clear</button>
@@ -682,9 +689,21 @@ loop:
             while (!stopRequested) {
               const { value, done } = await reader.read();
               if (done) break;
+              
               if (value && value.length) {
-                const text = textDecoder.decode(value, { stream: true });
-                if (text) window.logConsole(text, "#e2e8f0");
+                // Controlla se la modalità Dati Grezzi è attiva
+                const isRawMode = document.getElementById("chk-raw-mode").checked;
+                
+                if (isRawMode) {
+                  // MODALITÀ NUMERICA: Mostra i byte in decimale ed esadecimale
+                  let hexStr = Array.from(value).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+                  let decStr = Array.from(value).join(' ');
+                  window.logConsole(`[RAW] DEC: ${decStr} | HEX: ${hexStr}\n`, "#facc15");
+                } else {
+                  // MODALITÀ TESTO: Usa il TextDecoder
+                  const text = textDecoder.decode(value, { stream: true });
+                  if (text) window.logConsole(text, "#e2e8f0");
+                }
               }
             }
           } catch (err) {
