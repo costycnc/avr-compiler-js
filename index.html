@@ -864,85 +864,66 @@ function caricaVersione(buttonElement) {
        &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a></p>
     <textarea style="left:0%;width:100%;height:300px">
 ; ==============================================================================
-; TEMPERATURA INTERNA ATmega328P - Invia su UART a 115200
+; TERMOMETRO INTERNO ATmega328P (Modalità Dati Grezzi)
 ; ==============================================================================
+; Questo programma legge la temperatura interna del chip e invia 
+; il valore grezzo (da 0 a 255) alla porta seriale.
+; La conversione in gradi Celsius verrà fatta dal computer (JavaScript).
+; ==============================================================================
+
 .org 0x0000
-    rjmp RESET
+    rjmp RESET        ; Salta all'inizio del programma
 
 .org 0x0060
 RESET:
-    ; 1. Imposta il pin TX (PD1) come output
-    sbi 0x0A, 1
-
-    ; 2. Configura USART a 115200 baud (Double Speed)
-    ldi r16, 2        ; U2X0 = 1
-    sts 0xC0, r16
-    ldi r16, 16       ; UBRR0L = 16 (per 115200)
-    sts 0xC4, r16
-    ldi r16, 0        ; UBRR0H = 0
-    sts 0xC5, r16
-    ldi r16, 8        ; Abilita TX (UCSR0B)
-    sts 0xC1, r16
-    ldi r16, 6        ; 8 bit, no parity, 1 stop (UCSR0C)
-    sts 0xC2, r16
-
-    ; 3. Configura ADC per il sensore interno (Canale 8)
-    ldi r16, 0b11000000 ; REFS1=1, REFS0=1 (Internal 1.1V), MUX=0000 (iniziale)
-    sts 0x7C, r16       ; ADMUX (0x7C)
+    ; --- 1. CONFIGURAZIONE DELLA PORTA SERIALE (USART) ---
+    ; Impostiamo la comunicazione a 115200 baud.
+    sbi 0x0A, 1       ; Imposta il pin TX (PD1) come Output
     
-    ; Abilita ADC e imposta prescaler a 128 (16MHz/128 = 125kHz)
-    ldi r16, 0b10000111 
-    sts 0x7A, r16       ; ADCSRA (0x7A)
+    ldi r16, 2        ; Abilita la "Double Speed" (U2X0) per raggiungere 115200 baud
+    sts 0xC0, r16     ; Scrive nel registro UCSR0A
+    
+    ldi r16, 16       ; Imposta il valore per il baud rate (UBRR0L)
+    sts 0xC4, r16
+    clr r16           ; Azzera r16 (equivale a ldi r16, 0)
+    sts 0xC5, r16     ; Scrive nel registro UBRR0H
+    
+    ldi r16, 8        ; Abilita solo il trasmettitore (TXEN0)
+    sts 0xC1, r16     ; Scrive nel registro UCSR0B
+    
+    ldi r16, 6        ; Imposta il formato: 8 bit di dati, 1 stop bit, no parità
+    sts 0xC2, r16     ; Scrive nel registro UCSR0C
+
+    ; --- 2. CONFIGURAZIONE DELL'ADC (CONVERTITORE ANALOGICO) ---
+    ; Vogliamo leggere il sensore di temperatura interno (Canale 8).
+    ldi r16, 0b11001000 ; Bit 7 e 6 = Riferimento interno 1.1V. Bit 3 = Canale 8
+    sts 0x7C, r16       ; Scrive nel registro ADMUX
+    
+    ldi r16, 0b10000111 ; Abilita l'ADC e imposta il prescaler a 128 (125 kHz)
+    sts 0x7A, r16       ; Scrive nel registro ADCSRA
 
 LOOP:
-    ; 4. Seleziona il canale 8 (Sensore di temperatura interno)
-    ; MUX3..0 = 1000
-    ldi r16, 0b11001000 ; REFS=11, MUX=1000 (Canale 8)
-    sts 0x7C, r16       ; Scrivi in ADMUX
-
-    ; 5. Avvia la conversione
-    lds r16, 0x7A       ; Leggi ADCSRA
-    ori r16, 0x40       ; Imposta ADSC (bit 6) per iniziare
-    sts 0x7A, r16
+    ; --- 3. AVVIO DELLA CONVERSIONE ---
+    lds r16, 0x7A     ; Legge il registro ADCSRA
+    ori r16, 0x40     ; Imposta il bit ADSC (bit 6) per avviare la lettura
+    sts 0x7A, r16     ; Scrive di nuovo in ADCSRA per far partire l'ADC
 
 WAIT_ADC:
-    lds r16, 0x7A       ; Leggi ADCSRA
-    sbrc r16, 6         ; Salta se ADSC è 0 (conversione finita)
-    rjmp WAIT_ADC
+    ; --- 4. ATTESA FINE CONVERSIONE ---
+    lds r16, 0x7A     ; Rilegge ADCSRA
+    sbrc r16, 6       ; Salta se il bit ADSC è 0 (se è 1, la conversione è in corso)
+    rjmp WAIT_ADC     ; Torna indietro e aspetta finché non ha finito
 
-    ; 6. Leggi il risultato (10 bit) e arrotonda a 8 bit
-    lds r24, 0x78       ; ADCL
-    lds r25, 0x79       ; ADCH
-    ; Ignoriamo i 2 bit bassi (shift a destra di 2)
-    lsr r25
-    ror r24
-    lsr r25
-    ror r24
-    
-    ; Ora r25:r24 contiene il valore. Per il nostro calcolo basta r24 (0-255 circa)
+    ; --- 5. LETTURA DEL RISULTATO ---
+    ; L'ADC a 10 bit restituisce il valore in due registri.
+    lds r24, 0x78     ; Legge ADCL (i primi 8 bit). Questo è il nostro valore utile.
+    lds r16, 0x79     ; Legge ADCH (i 2 bit alti). Lo leggiamo solo per sbloccare l'ADC.
 
-    ; 7. Calcolo approssimativo: Sottraiamo 300 in due passaggi (max 255 per LDI)
-    ldi r16, 255
-    sub r24, r16
-    ldi r16, 45
-    sub r24, r16
+    ; --- 6. INVIO DEL DATO ---
+    rcall invia_byte  ; Chiama la subroutine per inviare il byte sulla seriale
 
-    ; Convertiamo il numero in caratteri ASCII e inviamo
-    rcall invia_numero
-
-    ; Invia ' ' (spazio)
-    ldi r16, 32
-    rcall invia_char
-    
-    ; Invia 'C' (67)
-    ldi r16, 67
-    rcall invia_char
-
-    ; Invia 'a capo' (10)
-    ldi r16, 10
-    rcall invia_char
-
-    ; Ritardo (circa 1 secondo)
+    ; --- 7. RITARDO (circa 1 secondo) ---
+    ; Tre cicli annidati per far passare abbastanza tempo tra una lettura e l'altra.
     ldi r18, 100
 DELAY1:
     ldi r19, 255
@@ -956,45 +937,17 @@ DELAY3:
     dec r18
     brne DELAY1
 
-    rjmp LOOP
+    rjmp LOOP         ; Torna all'inizio del loop infinito
 
 ; ------------------------------------------------------------------------------
-; SOTTOPROGRAMMI
+; SOTTOPROGRAMMA: INVIO DI UN CARATTERE/BYTE
 ; ------------------------------------------------------------------------------
-
-invia_char:
-    ; Invia il carattere in r16
-WAIT_TX:
-    lds r17, 0xC0
-    sbrs r17, 5
-    rjmp WAIT_TX
-    sts 0xC6, r16
-    ret
-
-invia_numero:
-    ; Invia il numero in r24 come decimale (es. 24 -> '2' '4')
-    ; Divide per 10
-    ldi r17, 0      ; Contatore decine
-DIV10:
-    cpi r24, 10
-    brlo FINE_DIV
-    subi r24, 10
-    inc r17
-    rjmp DIV10
-FINE_DIV:
-    ; r17 = decine, r24 = unità
-    ; Se le decine sono > 0, inviale
-    tst r17
-    breq SALTA_DECINE
-    mov r16, r17
-    subi r16, -48   ; Aggiungi 48 per ASCII
-    rcall invia_char
-SALTA_DECINE:
-    ; Invia le unità
-    mov r16, r24
-    subi r16, -48   ; Aggiungi 48 per ASCII
-    rcall invia_char
-    ret
+invia_byte:
+    lds r17, 0xC0     ; Legge il registro UCSR0A
+    sbrs r17, 5       ; Salta se il bit UDRE0 è impostato (significa che il buffer è libero)
+    rjmp invia_byte   ; Se il buffer è pieno, aspetta in un ciclo
+    sts 0xC6, r24     ; Mette il byte (in r24) nel registro UDR0 per inviarlo
+    ret               ; Torna al programma principale
     </textarea>
   </div>
 
