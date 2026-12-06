@@ -1068,6 +1068,112 @@ ret
   </div>
 
 
+
+
+
+<div class="w3-container w3-third w3-border">
+   <p>
+       <a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
+       <a href="https://costycnc.github.io/avr-compiler-js/usart-rx-int/">Tutorial</a> &nbsp;&nbsp;  
+       <a href="https://www.youtube.com/shorts/qhzbllYnHjg" target="_blank">video</a>
+       &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a>
+   </p>
+   <textarea style="left:0%;width:100%;height:300px">
+; ==============================================================================
+; BIT-BANGING SERIALE SUL PIN TX (PD1) - Invia la lettera 'A' a 9600 baud
+; ==============================================================================
+.org 0x0000
+    rjmp RESET
+
+.org 0x0060
+RESET:
+    ; Imposta il Pin TX (PD1) come output
+    sbi 0x0A, 1       ; DDRD (0x0A), bit 1 (PD1) = 1
+
+LOOP:
+    ; --- 1. START BIT (Livello Basso per 104us) ---
+    cbi 0x0B, 1       ; PORTD (0x0B), bit 1 = 0 (Start Bit)
+    rcall delay_bit   ; Aspetta 104 microsecondi
+
+    ; --- 2. INVIO DEI DATI (65 = 01000001, LSB first) ---
+    ; Dobbiamo inviare i bit partendo da destra: 1, 0, 0, 0, 0, 0, 1, 0
+
+    ; Bit 0 (1)
+    sbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 1 (0)
+    cbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 2 (0)
+    cbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 3 (0)
+    cbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 4 (0)
+    cbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 5 (0)
+    cbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 6 (1)
+    sbi 0x0B, 1
+    rcall delay_bit
+
+    ; Bit 7 (0)
+    cbi 0x0B, 1
+    rcall delay_bit
+
+    ; --- 3. STOP BIT (Livello Alto per 104us) ---
+    sbi 0x0B, 1       ; PORTD, bit 1 = 1 (Stop Bit)
+    rcall delay_bit
+
+    ; --- 4. RITARDO TRA UN CARATTERE E L'ALTRO (circa 1 secondo) ---
+    ldi r18, 100
+DELAY1:
+    ldi r19, 255
+DELAY2:
+    ldi r20, 255
+DELAY3:
+    dec r20
+    brne DELAY3
+    dec r19
+    brne DELAY2
+    dec r18
+    brne DELAY1
+
+    rjmp LOOP         ; Ripete l'invio della 'A'
+
+; ------------------------------------------------------------------------------
+; SOTTOPROGRAMMA: Ritardo di circa 104 microsecondi (per 115200 baud a 16MHz)
+; ------------------------------------------------------------------------------
+delay_bit:
+    ldi r21, 43       ; Carica 51 nel registro
+DELAY_BIT_LOOP:
+    dec r21           ; Decrementa (1 ciclo)
+    brne DELAY_BIT_LOOP ; Salta se non zero (2 cicli)
+    ret               ; Torna indietro
+   </textarea>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+	
+
 <div class="w3-container w3-third w3-border">
    <p>
        <a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
