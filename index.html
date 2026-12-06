@@ -568,6 +568,262 @@ loop:
 
 </div>
 
+
+
+
+
+
+
+
+<!-- ============================================================ -->
+<!-- NUOVA SEZIONE: CONSOLE SERIALE (Sotto i pannelli principali) -->
+<!-- ============================================================ -->
+
+<div class="w3-row w3-margin-top" style="padding: 0 10px;">
+  
+  <!-- Pannello Sinistro: Pulsanti di Upload (occupa 1/3) -->
+  <div class="w3-container w3-third w3-border" style="background-color: #111827; color: white; padding: 15px;">
+    <h3 style="margin-top:0; color:#38bdf8;">Hardware Upload</h3>
+    <p style="font-size: 12px; color: #94a3b8; margin-bottom: 15px;">
+      Seleziona la scheda. La console a fianco mostrerà i log esadecimali STK500 (TX/RX).
+    </p>
+    
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <button arduino-uploader="" board="uno" verify="" style="width:100%;">Arduino UNO R3 <span class="upload-progress"></span></button>
+      <button arduino-uploader="" board="proMini" verify="" style="width:100%;">Arduino Pro Mini <span class="upload-progress"></span></button>
+      <button arduino-uploader="" board="nano" verify="" style="width:100%;">Arduino Nano <span class="upload-progress"></span></button>
+      <button arduino-uploader="" board="nanoOldBootloader" verify="" style="width:100%;">ATmega328P (Old Bootloader) <span class="upload-progress"></span></button>
+      <button arduino-uploader="" board="lgt8f328p" verify="" style="width:100%;">LGT8F328P <span class="upload-progress"></span></button>
+    </div>
+  </div>
+
+  <!-- Pannello Destro: LA CONSOLE SERIALE (occupa 2/3, quindi è a destra!) -->
+  <div class="w3-container w3-twothird" style="padding: 0;">
+    
+    <style>
+    #avr-console-box {
+      display: flex; flex-direction: column; background: #0f172a; border: 1px solid #1e293b;
+      border-radius: 10px; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); overflow: hidden; height: 100%;
+    }
+    #avr-console-box .console-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px;
+      background: #111827; border-bottom: 1px solid #1e293b; flex-wrap: wrap;
+    }
+    #avr-console-box .console-left, #avr-console-box .console-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #avr-console-box .console-left strong { color: #f1f5f9; font-weight: 600; letter-spacing: .3px; }
+    #serial-status { padding: 2px 8px; border-radius: 999px; background: #1e293b; color: #94a3b8; font-size: 11px; border: 1px solid #334155; }
+    #serial-status.is-connected { background: #064e3b; color: #6ee7b7; border-color: #065f46; }
+    #serial-status.is-connecting { background: #78350f; color: #fcd34d; border-color: #92400e; }
+    #avr-console-box button {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px;
+      padding: 4px 10px; font: inherit; font-size: 11.5px; cursor: pointer; transition: all .15s;
+    }
+    #avr-console-box button:hover:not(:disabled) { background: #334155; border-color: #475569; }
+    #avr-console-box button:disabled { opacity: .45; cursor: not-allowed; }
+    #btn-serial-toggle.is-connected { background: #7f1d1d; border-color: #991b1b; color: #fecaca; }
+    #serial-baud { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 11.5px; cursor: pointer; }
+    #console-output {
+      height: 300px; overflow-y: auto; padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
+      line-height: 1.45; background: #0b1220; scrollbar-width: thin; scrollbar-color: #334155 transparent;
+    }
+    #console-output::-webkit-scrollbar { width: 10px; }
+    #console-output::-webkit-scrollbar-thumb { background: #334155; border-radius: 8px; border: 2px solid #0b1220; }
+    #avr-console-box .console-tx { display: flex; gap: 6px; padding: 6px 10px; background: #0b1220; border-top: 1px solid #1e293b; }
+    #avr-console-box .console-tx input {
+      flex: 1; background: #111827; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 12px;
+    }
+    </style>
+
+    <div id="avr-console-box">
+      <div class="console-header">
+        <div class="console-left">
+          <strong>Serial Monitor:</strong>
+          <span id="serial-status">Disconnesso</span>
+          <button type="button" id="btn-serial-toggle">Connetti</button>
+        </div>
+        <div class="console-right">
+          <select id="serial-baud">
+            <option value="115200" selected>115200</option>
+            <option value="9600">9600</option>
+            <option value="57600">57600</option>
+          </select>
+          <button type="button" id="btn-scroll-up">Su</button>
+          <button type="button" id="btn-scroll-down">Giu</button>
+          <button type="button" id="btn-clear">Clear</button>
+        </div>
+      </div>
+      <div id="console-output"></div>
+    </div>
+
+    <script>
+    (function () {
+      "use strict";
+      const box = document.getElementById("avr-console-box");
+      const output = document.getElementById("console-output");
+      const statusEl = document.getElementById("serial-status");
+      const toggleBtn = document.getElementById("btn-serial-toggle");
+      const baudSel = document.getElementById("serial-baud");
+      
+      if (!box || !output) return;
+
+      let currentPort = null, currentReader = null, currentWriter = null;
+      let readingLoop = null, stopRequested = false, isConnecting = false;
+      const textDecoder = new TextDecoder();
+
+      function setStatus(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+      function setToggle(connected) { toggleBtn.textContent = connected ? "Disconnetti" : "Connetti"; toggleBtn.className = connected ? "is-connected" : ""; }
+      function isNearBottom() { return output.scrollHeight - output.scrollTop - output.clientHeight < 30; }
+
+      window.logConsole = function (text, color) {
+        if (text == null) return;
+        const stick = isNearBottom();
+        const span = document.createElement("span");
+        span.style.color = color || "#e2e8f0";
+        span.textContent = String(text);
+        output.appendChild(span);
+        while (output.childNodes.length > 4000) output.removeChild(output.firstChild);
+        if (stick) output.scrollTop = output.scrollHeight;
+      };
+
+      async function writeSerial(data) {
+        if (!currentWriter) return false;
+        try {
+          const bytes = new TextEncoder().encode(data);
+          await currentWriter.write(bytes);
+          window.logConsole("TX > " + Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join(" ") + "\n", "#38bdf8");
+          return true;
+        } catch (err) {
+          window.logConsole("[TX ERR] " + err.message + "\n", "#f87171");
+          return false;
+        }
+      }
+
+      async function readLoop(port) {
+        while (!stopRequested && port.readable) {
+          let reader;
+          try { reader = port.readable.getReader(); } catch (err) { break; }
+          currentReader = reader;
+          try {
+            while (!stopRequested) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (value && value.length) {
+                const text = textDecoder.decode(value, { stream: true });
+                if (text) window.logConsole(text, "#e2e8f0");
+              }
+            }
+          } catch (err) {
+            if (!stopRequested) window.logConsole("[RX ERR] " + err.message + "\n", "#f87171");
+          } finally {
+            try { reader.releaseLock(); } catch (_) {}
+            currentReader = null;
+          }
+        }
+      }
+
+      async function connect() {
+        if (!navigator.serial) return alert("Web Serial API non disponibile.");
+        if (isConnecting || currentPort) return;
+        isConnecting = true; setStatus("Connessione...", "is-connecting"); toggleBtn.disabled = true;
+        try {
+          const port = await navigator.serial.requestPort();
+          const baudRate = parseInt(baudSel.value, 10) || 115200;
+          await port.open({ baudRate });
+          currentPort = port; stopRequested = false; currentWriter = port.writable.getWriter();
+          window.lastArduinoPort = port;
+          setToggle(true); setStatus("Connesso @" + baudRate, "is-connected");
+          window.logConsole("\n[Serial] Connesso a " + baudRate + " baud\n", "#4ade80");
+          readingLoop = readLoop(port);
+        } catch (err) {
+          window.logConsole("[ERR] Connessione fallita: " + err.message + "\n", "#f87171");
+          setStatus("Disconnesso"); setToggle(false); currentPort = null;
+        } finally { isConnecting = false; toggleBtn.disabled = false; }
+      }
+
+      async function disconnect() {
+        if (!currentPort) return;
+        stopRequested = true;
+        if (currentWriter) { try { await currentWriter.close(); } catch (_) {} currentWriter = null; }
+        if (currentReader) { try { await currentReader.cancel(); } catch (_) {} currentReader = null; }
+        if (readingLoop) { try { await readingLoop; } catch (_) {} readingLoop = null; }
+        try { await currentPort.close(); } catch (_) {}
+        currentPort = null; setToggle(false); setStatus("Disconnesso");
+        window.logConsole("[Serial] Disconnesso.\n", "#facc15");
+      }
+
+      window.startSerialMonitor = async function (port, baudRate) {
+        if (currentPort && currentPort !== port) await window.stopSerialMonitor();
+        if (currentPort === port) return;
+        if (!port) return;
+        const baud = baudRate || parseInt(baudSel.value, 10) || 115200;
+        try {
+          if (!port.readable) await port.open({ baudRate: baud });
+          currentPort = port; stopRequested = false; currentWriter = port.writable.getWriter();
+          setToggle(true); setStatus("Connesso @" + baud, "is-connected");
+          window.logConsole("[Serial] Monitor riavviato @" + baud + " baud\n", "#4ade80");
+          readingLoop = readLoop(port);
+        } catch (err) { window.logConsole("[startSerialMonitor ERR] " + err.message + "\n", "#f87171"); }
+      };
+
+      window.stopSerialMonitor = async function () {
+        if (!currentPort) return;
+        window.logConsole("[Serial] Chiusura per upload...\n", "#facc15");
+        await disconnect();
+      };
+
+      baudSel.addEventListener("change", async () => {
+        if (!currentPort) return;
+        const newBaud = parseInt(baudSel.value, 10) || 115200;
+        const port = currentPort;
+        window.logConsole("[Serial] Riconnessione a " + newBaud + " baud...\n", "#facc15");
+        await disconnect();
+        await window.startSerialMonitor(port, newBaud);
+      });
+
+      toggleBtn.addEventListener("click", () => { if (currentPort) disconnect(); else connect(); });
+      document.getElementById("btn-scroll-up").addEventListener("click", () => output.scrollTop -= output.clientHeight * 0.8);
+      document.getElementById("btn-scroll-down").addEventListener("click", () => output.scrollTop += output.clientHeight * 0.8);
+      document.getElementById("btn-clear").addEventListener("click", () => { output.textContent = ""; });
+
+      const txRow = document.createElement("div");
+      txRow.className = "console-tx";
+      txRow.innerHTML = '<input id="serial-tx-input" type="text" placeholder="Comando (es. LED_ON\\n)..." autocomplete="off"><button type="button" id="btn-serial-tx">Invia</button>';
+      box.appendChild(txRow);
+
+      const txInput = txRow.querySelector("#serial-tx-input");
+      async function sendTx() {
+        const raw = txInput.value; if (!raw) return;
+        const text = raw.replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "\t");
+        if (await writeSerial(text)) txInput.value = "";
+      }
+      txRow.querySelector("#btn-serial-tx").addEventListener("click", sendTx);
+      txInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendTx(); } });
+
+      window.logConsole("Console pronta.\n", "#94a3b8");
+      setStatus("Disconnesso"); setToggle(false);
+    })();
+    </script>
+
+  </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
 <div class="w3-row">
 	
 <!--             inceput       -->
