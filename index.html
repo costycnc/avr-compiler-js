@@ -841,15 +841,28 @@ loop:
 <!--             inceput       -->
 <script>
 function caricaVersione(buttonElement) {
- 
     const principale = document.getElementById('first-asm');
+    const pannelloOrigine = buttonElement.closest('.w3-container');
     
-    principale.innerHTML = buttonElement.closest('.w3-container').innerHTML;
-    principale.querySelector('button').outerHTML = '<button onclick="start(\'in-asm\');">Assemble</button>';
-    principale.querySelector('textarea').setAttribute('style', 'width:100%;height:500px'); 
-    principale.querySelector('textarea').id = 'in-asm';
+    // 1. Prendi il contenuto della textarea originale
+    const codiceAsm = pannelloOrigine.querySelector('textarea').value;
     
-    // Aspetta un attimo prima di compilare
+    // 2. Prendi la barra dei bottoni originale (quella con Assemble, Tutorial, Video, Datasheet)
+    const barraBottoni = pannelloOrigine.querySelector('p').innerHTML;
+    
+    // 3. Ricostruisci il pannello superiore
+    principale.innerHTML = `
+        <p id="barra-bottoni-principale">${barraBottoni}</p>
+        <textarea id="in-asm" style="width:100%;height:500px">${codiceAsm}</textarea>
+    `;
+    
+    // 4. Sostituisci il pulsante "Assemble" originale con quello funzionante
+    const btnAssemble = principale.querySelector('#barra-bottoni-principale button');
+    if (btnAssemble) {
+        btnAssemble.outerHTML = '<button onclick="start(\'in-asm\');">Assemble</button>';
+    }
+    
+    // 5. Compila automaticamente
     setTimeout(() => start('in-asm'), 100);
 }
 </script>
