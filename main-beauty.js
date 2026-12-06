@@ -28,6 +28,11 @@
                         return this._connect(e, t)
                     }
                     async connect(e, t = {}) {
+					    // Se è stata passata una porta specifica (dal nostro s.port), usala!
+					    if (t.port) {
+					        return this._connect(e, t.port);
+					    }
+					    // Altrimenti chiedi al browser
                         const r = await navigator.serial.requestPort(t);
                         return this._connect(e, r)
                     }
@@ -184,6 +189,10 @@
                                 }
                             } catch (e) {}
                             try {
+							    // Se la console ha già una porta aperta, passa quel riferimento all'uploader!
+							    if (window.lastArduinoPort) {
+							        s.port = window.lastArduinoPort; 
+							    }
                                 await n.upload(n.boards[r], t, a, i, s)
                             } catch (e) {
                                 throw o.innerHTML = "Error!", alert(e), e
