@@ -166,15 +166,15 @@
                 }
                 console.log("Arduino Web Uploader Version:", h), t.upload = d, t.default = d
             },
-            204: (e, t, r) => {
+                     204: (e, t, r) => {
                 "use strict";
                 const n = r(590);
                 document.addEventListener("DOMContentLoaded", (() => {
                     document.querySelectorAll("[arduino-uploader]").forEach((e => {
                         e.addEventListener("click", (async () => {
                             if (!navigator.serial) return alert("Please enable the Web Serial API first: https://web.dev/serial/#use");
-							console.log("hex-ref");
-							console.log("hex-ref");
+                            console.log("hex-ref");
+                            console.log("hex-ref");
                             const t = e.getAttribute("hex-href"),
                                 r = e.getAttribute("board"),
                                 i = e.hasAttribute("verify"),
@@ -194,11 +194,11 @@
                                     s.port = window.lastArduinoPort; 
                                 }
 
-                                // 1. Mettiamo la Console in attesa (Pulsante Giallo)
+                                // 1. Mettiamo la Console in attesa (Pulsante Disabilitato)
                                 if (window.logConsole) window.logConsole("=== AVVIO UPLOAD ===\n", "#facc15");
                                 const statusEl = document.getElementById("serial-status");
                                 const toggleBtn = document.getElementById("btn-serial-toggle");
-                                if (statusEl) { statusEl.textContent = "Upload..."; statusEl.className = "is-connecting"; }
+                                if (statusEl) { statusEl.textContent = "Caricamento..."; statusEl.className = "is-connecting"; }
                                 if (toggleBtn) { toggleBtn.textContent = "Attendi"; toggleBtn.disabled = true; }
 
                                 await n.upload(n.boards[r], t, a, i, s)
@@ -213,18 +213,17 @@
                                 throw o.innerHTML = "Error!", alert(e), e
                             }
                             
-                            // 2. Upload completato! Ripristiniamo la console e la facciamo ripartire
+                            // 2. Upload completato! La porta è chiusa dall'uploader.
                             o.innerHTML = "Done!", console.log("Upload successful!\nEnvious? here's how https://github.com/dbuezas/arduino-web-uploader")
                             
                             if (window.logConsole) window.logConsole("=== UPLOAD COMPLETATO! ===\n", "#4ade80");
+                            
+                            // Riportiamo la Console esattamente allo stato iniziale (Porta chiusa)
                             const finalStatusEl = document.getElementById("serial-status");
                             const finalToggleBtn = document.getElementById("btn-serial-toggle");
-                            if (finalStatusEl) { finalStatusEl.textContent = "Connesso"; finalStatusEl.className = "is-connected"; }
-                            if (finalToggleBtn) { finalToggleBtn.textContent = "Disconnetti"; finalToggleBtn.disabled = false; }
+                            if (finalStatusEl) { finalStatusEl.textContent = "Disconnesso"; finalStatusEl.className = ""; }
+                            if (finalToggleBtn) { finalToggleBtn.textContent = "Connetti"; finalToggleBtn.disabled = false; }
 
-                            if (window.startSerialMonitor && window.lastArduinoPort) {
-                                setTimeout(() => window.startSerialMonitor(window.lastArduinoPort,115200), 1000);
-                            }
                         }))
                     }))
                 }))
