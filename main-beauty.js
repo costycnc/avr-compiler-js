@@ -223,7 +223,7 @@
                             if (finalToggleBtn) { finalToggleBtn.textContent = "Disconnetti"; finalToggleBtn.disabled = false; }
 
                             if (window.startSerialMonitor && window.lastArduinoPort) {
-                                setTimeout(() => window.startSerialMonitor(window.lastArduinoPort), 150);
+                                setTimeout(() => window.startSerialMonitor(window.lastArduinoPort,115200), 1000);
                             }
                         }))
                     }))
