@@ -916,10 +916,10 @@ WAIT_ADC:
     
     ; Ora r25:r24 contiene il valore. Per il nostro calcolo basta r24 (0-255 circa)
 
-    ; 7. Calcolo approssimativo: Temp = (ADC - 324) / 1.22 (usando il riferimento 1.1V)
-    ; Dato che è complesso in Assembly, facciamo una stima semplice:
-    ; Sottraiamo 300 (offset approssimativo)
-    ldi r16, 300
+    ; 7. Calcolo approssimativo: Sottraiamo 300 in due passaggi (max 255 per LDI)
+    ldi r16, 255
+    sub r24, r16
+    ldi r16, 45
     sub r24, r16
 
     ; Convertiamo il numero in caratteri ASCII e inviamo
