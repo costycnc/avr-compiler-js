@@ -298,222 +298,6 @@ document.addEventListener("DOMContentLoaded", function() {
 </div>
 
 
-
-
-
-<!-- ================= CONSOLE UNIFICATA UPLOAD + SERIALE ================= -->
-<div id="avr-console-box" style="font-family: monospace; background: #0f172a; color: #38bdf8; border: 2px solid #334155; border-radius: 6px; padding: 10px; margin: 12px 0;">
-  
-  <!-- Barra superiore di controllo -->
-  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; justify-content: space-between;">
-    <div style="display: flex; gap: 6px; align-items: center;">
-      <strong style="color: #f8fafc;">📡 Console / Debug:</strong>
-      <span id="serial-status" style="background: #334155; color: #cbd5e1; padding: 2px 8px; border-radius: 4px; font-size: 12px;">Disconnesso</span>
-    </div>
-
-    <div style="display: flex; gap: 6px; align-items: center;">
-      <label style="color: #94a3b8; font-size: 12px;">Baud:</label>
-      <select id="serial-baud" style="background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 3px 6px; border-radius: 4px;">
-        <option value="115200" selected>115200</option>
-        <option value="9600">9600</option>
-        <option value="57600">57600</option>
-      </select>
-
-      <button type="button" onclick="toggleSerialConnection()" id="btn-serial-conn" style="background: #0284c7; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
-        🔌 Connetti
-      </button>
-
-      <!-- Frecce Su / Giù per scorrere il debug -->
-      <button type="button" onclick="scrollConsole(-120)" title="Scorri Su" style="background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
-        ⬆
-      </button>
-      <button type="button" onclick="scrollConsole(120)" title="Scorri Giù (Auto-scroll)" style="background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
-        ⬇
-      </button>
-
-      <!-- Clear Console -->
-      <button type="button" onclick="clearConsole()" style="background: #dc2626; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
-        🧹 Clear
-      </button>
-    </div>
-  </div>
-
-  <!-- Finestra di Output (Upload log + Dati RX) -->
-  <div id="console-output" style="height: 180px; overflow-y: auto; background: #020617; border: 1px solid #1e293b; padding: 8px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; word-break: break-all;"></div>
-
-  <!-- Casella invio dati TX verso Arduino -->
-  <div style="display: flex; gap: 6px; margin-top: 8px;">
-    <input type="text" id="serial-tx-input" placeholder="Invia carattere o comando all'ATmega328 (es. A oppure X5 Y2)..." 
-           onkeydown="if(event.key==='Enter') sendSerialText()"
-           style="flex: 1; background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 5px 8px; border-radius: 4px; font-family: monospace;">
-    <button type="button" onclick="sendSerialText()" style="background: #16a34a; color: white; border: none; padding: 5px 14px; border-radius: 4px; cursor: pointer; font-weight: bold;">
-      Invia TX ↵
-    </button>
-  </div>
-</div>
-
-<script>
-let activePort = null;
-let serialReader = null;
-let keepReading = false;
-let autoScroll = true;
-
-const consoleDiv = document.getElementById('console-output');
-const statusSpan = document.getElementById('serial-status');
-const connBtn = document.getElementById('btn-serial-conn');
-
-// Scrive una riga o testo nella console
-function logConsole(text, color = '#38bdf8') {
-  const span = document.createElement('span');
-  span.style.color = color;
-  span.textContent = text;
-  consoleDiv.appendChild(span);
-
-  // Limita la memoria a max 15.000 caratteri per non rallentare il browser
-  if (consoleDiv.textContent.length > 15000) {
-    consoleDiv.removeChild(consoleDiv.firstChild);
-  }
-
-  if (autoScroll) {
-    consoleDiv.scrollTop = consoleDiv.scrollHeight;
-  }
-}
-
-// Pulisce la console
-function clearConsole() {
-  consoleDiv.innerHTML = '';
-  autoScroll = true;
-}
-
-// Scorre su e giù con le frecce
-function scrollConsole(delta) {
-  consoleDiv.scrollTop += delta;
-  // Se l'utente scorre verso l'alto, ferma l'auto-scroll per permettere la lettura debug
-  const isAtBottom = consoleDiv.scrollHeight - consoleDiv.scrollTop <= consoleDiv.clientHeight + 15;
-  autoScroll = isAtBottom;
-}
-
-// Rileva anche lo scroll manuale del mouse
-consoleDiv.addEventListener('scroll', () => {
-  const isAtBottom = consoleDiv.scrollHeight - consoleDiv.scrollTop <= consoleDiv.clientHeight + 15;
-  autoScroll = isAtBottom;
-});
-
-// Connetti / Disconnetti manuale
-async function toggleSerialConnection() {
-  if (activePort && keepReading) {
-    await stopSerialMonitor();
-  } else {
-    try {
-      if (!activePort) {
-        activePort = await navigator.serial.requestPort();
-      }
-      const baud = parseInt(document.getElementById('serial-baud').value, 10);
-      await startSerialMonitor(activePort, baud);
-    } catch (err) {
-      logConsole(`\n[Errore Connessione]: ${err.message}\n`, '#f87171');
-    }
-  }
-}
-
-// Avvia il monitoraggio seriale (usato sia manualmente che SUBITO DOPO l'upload)
-async function startSerialMonitor(port, baudRate = null) {
-  if (!port) return;
-  activePort = port;
-  const baud = baudRate || parseInt(document.getElementById('serial-baud').value, 10);
-
-  try {
-    if (!activePort.readable) {
-      await activePort.open({ baudRate: baud });
-    }
-    keepReading = true;
-    statusSpan.textContent = `Connesso (${baud} baud)`;
-    statusSpan.style.background = '#15803d';
-    statusSpan.style.color = '#ffffff';
-    connBtn.textContent = '⏹ Disconnetti';
-    connBtn.style.background = '#b91c1c';
-    logConsole(`\n--- Monitor Seriale Attivo (${baud} baud) ---\n`, '#4ade80');
-
-    const textDecoder = new TextDecoderStream();
-    const readableStreamClosed = activePort.readable.pipeTo(textDecoder.writable);
-    serialReader = textDecoder.readable.getReader();
-
-    while (keepReading) {
-      const { value, done } = await serialReader.read();
-      if (done) break;
-      if (value) {
-        logConsole(value, '#e2e8f0');
-      }
-    }
-    serialReader.releaseLock();
-    await readableStreamClosed.catch(() => {});
-  } catch (err) {
-    if (keepReading) {
-      logConsole(`\n[Serial Info]: ${err.message}\n`, '#fbbf24');
-    }
-  }
-}
-
-// Chiude temporaneamente il monitor (da chiamare PRIMA di avviare l'Upload)
-async function stopSerialMonitor() {
-  keepReading = false;
-  if (serialReader) {
-    try { await serialReader.cancel(); } catch (e) {}
-    serialReader = null;
-  }
-  if (activePort && activePort.readable) {
-    try { await activePort.close(); } catch (e) {}
-  }
-  statusSpan.textContent = 'Disconnesso';
-  statusSpan.style.background = '#334155';
-  statusSpan.style.color = '#cbd5e1';
-  connBtn.textContent = '🔌 Connetti';
-  connBtn.style.background = '#0284c7';
-}
-
-// Invia testo/caratteri dal PC all'Arduino (TX)
-async function sendSerialText() {
-  const input = document.getElementById('serial-tx-input');
-  const text = input.value;
-  if (!text || !activePort || !activePort.writable) {
-    logConsole('\n[Attenzione]: Apri prima la seriale per inviare dati.\n', '#fbbf24');
-    return;
-  }
-  try {
-    const encoder = new TextEncoder();
-    const writer = activePort.writable.getWriter();
-    await writer.write(encoder.encode(text + '\n'));
-    writer.releaseLock();
-    logConsole(`> ${text}\n`, '#a78bfa'); // Mostra in viola cosa hai inviato
-    input.value = '';
-  } catch (err) {
-    logConsole(`\n[Errore Invio]: ${err.message}\n`, '#f87171');
-  }
-}
-</script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	  
-
-
-
-
   Upload to :<button arduino-uploader="" board="uno" verify="" >Arduino UNO R3<span class="upload-progress"></span></button>
 
   <button arduino-uploader="" board="proMini" verify="" >Arduino Pro Mini<span class="upload-progress"></span></button>
@@ -779,6 +563,240 @@ loop:
   </div>
 
 </div>
+
+
+
+
+
+
+
+
+
+<!-- ================= CONSOLE UNIFICATA UPLOAD + SERIALE ================= -->
+<div id="avr-console-box" style="font-family: monospace; background: #0f172a; color: #38bdf8; border: 2px solid #334155; border-radius: 6px; padding: 10px; margin: 12px 0;">
+  
+  <!-- Barra superiore di controllo -->
+  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; justify-content: space-between;">
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <strong style="color: #f8fafc;">📡 Console / Debug:</strong>
+      <span id="serial-status" style="background: #334155; color: #cbd5e1; padding: 2px 8px; border-radius: 4px; font-size: 12px;">Disconnesso</span>
+      
+      <!-- Unico pulsante intelligente: si trasforma tra Connetti e Disconnetti -->
+      <button type="button" onclick="toggleSerialConnection()" id="btn-serial-toggle" style="background: #0284c7; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold;">
+        🔌 Connetti
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 6px; align-items: center;">
+      <label style="color: #94a3b8; font-size: 12px;">Baud:</label>
+      <select id="serial-baud" onchange="changeSerialBaud()" style="background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 3px 6px; border-radius: 4px;">
+        <option value="115200" selected>115200</option>
+        <option value="9600">9600</option>
+        <option value="57600">57600</option>
+      </select>
+
+      <!-- Frecce Su / Giù per scorrere il debug -->
+      <button type="button" onclick="scrollConsole(-120)" title="Scorri Su" style="background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+        ⬆
+      </button>
+      <button type="button" onclick="scrollConsole(120)" title="Scorri Giù (Auto-scroll)" style="background: #334155; color: #f8fafc; border: 1px solid #475569; padding: 4px 8px; border-radius: 4px; cursor: pointer;">
+        ⬇
+      </button>
+
+      <!-- Clear Console -->
+      <button type="button" onclick="clearConsole()" style="background: #475569; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
+        🧹 Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Finestra di Output (Upload log + Dati RX) -->
+  <div id="console-output" style="height: 180px; overflow-y: auto; background: #020617; border: 1px solid #1e293b; padding: 8px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; word-break: break-all;"></div>
+
+  <!-- Casella invio dati TX verso Arduino -->
+  <div style="display: flex; gap: 6px; margin-top: 8px;">
+    <input type="text" id="serial-tx-input" placeholder="Invia carattere o comando all'ATmega328 (es. A oppure X5 Y2)..." 
+           onkeydown="if(event.key==='Enter') sendSerialText()"
+           style="flex: 1; background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 5px 8px; border-radius: 4px; font-family: monospace;">
+    <button type="button" onclick="sendSerialText()" style="background: #16a34a; color: white; border: none; padding: 5px 14px; border-radius: 4px; cursor: pointer; font-weight: bold;">
+      Invia TX ↵
+    </button>
+  </div>
+</div>
+
+<script>
+let activePort = null;
+let serialReader = null;
+let keepReading = false;
+let autoScroll = true;
+
+const consoleDiv = document.getElementById('console-output');
+const statusSpan = document.getElementById('serial-status');
+const toggleBtn = document.getElementById('btn-serial-toggle');
+
+// Aggiorna grafica del pulsante (Connetti <-> Disconnetti)
+function updateConnectionUI(isConnected, baud = '') {
+  if (isConnected) {
+    statusSpan.textContent = `🟢 Connesso (${baud} baud)`;
+    statusSpan.style.background = '#15803d';
+    statusSpan.style.color = '#ffffff';
+    toggleBtn.textContent = '⏹ Disconnetti';
+    toggleBtn.style.background = '#dc2626';
+  } else {
+    statusSpan.textContent = 'Disconnesso';
+    statusSpan.style.background = '#334155';
+    statusSpan.style.color = '#cbd5e1';
+    toggleBtn.textContent = '🔌 Connetti';
+    toggleBtn.style.background = '#0284c7';
+  }
+}
+
+function logConsole(text, color = '#38bdf8') {
+  const span = document.createElement('span');
+  span.style.color = color;
+  span.textContent = text;
+  consoleDiv.appendChild(span);
+
+  if (consoleDiv.textContent.length > 15000) {
+    consoleDiv.removeChild(consoleDiv.firstChild);
+  }
+  if (autoScroll) {
+    consoleDiv.scrollTop = consoleDiv.scrollHeight;
+  }
+}
+
+function clearConsole() {
+  consoleDiv.innerHTML = '';
+  autoScroll = true;
+}
+
+function scrollConsole(delta) {
+  consoleDiv.scrollTop += delta;
+  autoScroll = consoleDiv.scrollHeight - consoleDiv.scrollTop <= consoleDiv.clientHeight + 15;
+}
+
+consoleDiv.addEventListener('scroll', () => {
+  autoScroll = consoleDiv.scrollHeight - consoleDiv.scrollTop <= consoleDiv.clientHeight + 15;
+});
+
+// Clic manuale sul pulsante unico Connetti / Disconnetti
+async function toggleSerialConnection() {
+  if (keepReading) {
+    await stopSerialMonitor();
+    logConsole('\n--- Seriale disconnessa ---\n', '#94a3b8');
+  } else {
+    try {
+      // Se non c'è una porta attiva o l'utente vuole sceglierla, apre il selettore del browser
+      const port = await navigator.serial.requestPort();
+      const baud = parseInt(document.getElementById('serial-baud').value, 10);
+      await startSerialMonitor(port, baud);
+    } catch (err) {
+      if (err.name !== 'NotFoundError') { // Ignora se l'utente chiude la finestra senza scegliere
+        logConsole(`\n[Errore]: ${err.message}\n`, '#f87171');
+      }
+    }
+  }
+}
+
+// Avvia il monitor seriale (chiamato sia dal pulsante Connetti sia alla fine dell'Upload)
+async function startSerialMonitor(port, baudRate = null) {
+  if (!port) return;
+  activePort = port;
+  const baud = baudRate || parseInt(document.getElementById('serial-baud').value, 10);
+
+  try {
+    if (!activePort.readable) {
+      await activePort.open({ baudRate: baud });
+    }
+    keepReading = true;
+    updateConnectionUI(true, baud);
+    logConsole(`\n--- Monitor Seriale Attivo (${baud} baud) ---\n`, '#4ade80');
+
+    const textDecoder = new TextDecoderStream();
+    const readableStreamClosed = activePort.readable.pipeTo(textDecoder.writable);
+    serialReader = textDecoder.readable.getReader();
+
+    while (keepReading) {
+      const { value, done } = await serialReader.read();
+      if (done) break;
+      if (value) logConsole(value, '#e2e8f0');
+    }
+    serialReader.releaseLock();
+    await readableStreamClosed.catch(() => {});
+  } catch (err) {
+    if (keepReading) {
+      logConsole(`\n[Serial Info]: ${err.message}\n`, '#fbbf24');
+      updateConnectionUI(false);
+    }
+  }
+}
+
+// Chiude la connessione (manualmente o prima di un Upload)
+async function stopSerialMonitor() {
+  keepReading = false;
+  if (serialReader) {
+    try { await serialReader.cancel(); } catch (e) {}
+    serialReader = null;
+  }
+  if (activePort && activePort.readable) {
+    try { await activePort.close(); } catch (e) {}
+  }
+  updateConnectionUI(false);
+}
+
+// Cambio Baud Rate istantaneo mentre sei connesso
+async function changeSerialBaud() {
+  if (activePort && keepReading) {
+    const portToReopen = activePort;
+    await stopSerialMonitor();
+    await startSerialMonitor(portToReopen);
+  }
+}
+
+// Invia testo/caratteri dal PC all'Arduino (TX)
+async function sendSerialText() {
+  const input = document.getElementById('serial-tx-input');
+  const text = input.value;
+  if (!text || !activePort || !activePort.writable) {
+    logConsole('\n[Info]: Connetti la seriale o carica un programma prima di inviare.\n', '#fbbf24');
+    return;
+  }
+  try {
+    const encoder = new TextEncoder();
+    const writer = activePort.writable.getWriter();
+    await writer.write(encoder.encode(text + '\n'));
+    writer.releaseLock();
+    logConsole(`> ${text}\n`, '#a78bfa');
+    input.value = '';
+  } catch (err) {
+    logConsole(`\n[Errore TX]: ${err.message}\n`, '#f87171');
+  }
+}
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
 	  
 <div class="w3-row">
 	
