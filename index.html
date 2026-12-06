@@ -300,211 +300,6 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 
-  Upload to :<button arduino-uploader="" board="uno" verify="" >Arduino UNO R3<span class="upload-progress"></span></button>
-
-  <button arduino-uploader="" board="proMini" verify="" >Arduino Pro Mini<span class="upload-progress"></span></button>
-
-  <button arduino-uploader="" board="nano" verify="" >Arduino Nano<span class="upload-progress"></span></button>
-
-  <button arduino-uploader="" board="nanoOldBootloader" verify="" >ATmega328P (Old Bootloader)<span class="upload-progress"></span></button>
-
-  <button arduino-uploader="" board="lgt8f328p" verify="" >LGT8F328P<span class="upload-progress"></span></button>
-<hr>
-  <div class="w3-row w3-border">
-<div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 10px; flex-wrap: wrap;">
-    
-    <!-- 1. BLOCCO DI SINISTRA -->
-    <div style="display: flex; gap: 5px; align-items: center;">
-        <input type="file" onchange="costyasm(this.files)">
-        <button id="downloadAsmBtn">💾 Scarica ASM</button> 
-    </div>
-
-<!-------------------------------------------------------------------->
-<!-- Selettore Switch per il Tema Scuro -->
-<div class="theme-switch-wrapper">
-    <label class="theme-switch" for="checkbox-theme">
-        <input type="checkbox" id="checkbox-theme" />
-        <div class="slider round"></div>
-    </label>
-    <span class="theme-text">Dark Theme</span>
-</div>
-
-	<style>
-		/* Stile base per lo switch (Checkbox personalizzato) */
-.theme-switch-wrapper {
-    display: flex;
-    align-items: center;
-    margin: 15px 0;
-    font-family: sans-serif;
-}
-.theme-switch {
-    display: inline-block;
-    height: 24px;
-    position: relative;
-    width: 50px;
-    margin-right: 10px;
-}
-.theme-switch input {
-    display: none;
-}
-.slider {
-    background-color: #ccc;
-    bottom: 0;
-    cursor: pointer;
-    left: 0;
-    position: relative;
-    right: 0;
-    top: 0;
-    transition: .4s;
-    height: 24px;
-    width: 50px;
-}
-.slider:before {
-    background-color: #fff;
-    bottom: 4px;
-    content: "";
-    height: 16px;
-    left: 4px;
-    position: absolute;
-    transition: .4s;
-    width: 16px;
-}
-input:checked + .slider {
-    background-color: #2196F3;
-}
-input:checked + .slider:before {
-    transform: translateX(26px);
-}
-.slider.round {
-    border-radius: 34px;
-}
-.slider.round:before {
-    border-radius: 50%;
-}
-.theme-text {
-    font-size: 14px;
-    color: #333;
-    transition: color 0.3s;
-}
-
-/* ========================================================================== */
-/* VARIANTI DI STILE PER IL TEMA SCURO (DARK MODE STYLE) */
-/* ========================================================================== */
-
-/* Sfondo del body in stile editor di codice moderno */
-body.dark-theme {
-    background-color: #1e1e1e !important;
-    color: #d4d4d4 !important;
-}
-
-/* Testo etichetta in modalità scura */
-body.dark-theme .theme-text {
-    color: #fff;
-}
-
-/* Area dei testi, codice sorgente o fogli di testo generati */
-body.dark-theme textarea, 
-body.dark-theme code, 
-body.dark-theme pre,
-body.dark-theme [contenteditable="true"] {
-    background-color: #252526 !important;
-    color: #85c1e9 !important; /* Colore azzurro codice */
-    border-color: #3c3c3c !important;
-}
-
-/* Modifica i box dei tutorial o le tabelle delle feature */
-body.dark-theme table, 
-body.dark-theme td, 
-body.dark-theme th {
-    background-color: #2d2d2d !important;
-    color: #ffffff !important;
-    border: 1px solid #444 !important;
-}
-
-/* Gestione delle ombre delle iframe o video per staccare dal fondo scuro */
-body.dark-theme iframe {
-    box-shadow: 10px 10px 15px rgba(0, 0, 0, 0.6) !important;
-}
-
-	</style>
-
-	<script>
-document.addEventListener('DOMContentLoaded', (event) => {
-    const toggleSwitch = document.querySelector('#checkbox-theme');
-    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
-
-    // Se l'utente aveva già scelto il tema scuro in precedenza, lo riattiva
-    if (currentTheme) {
-        document.body.classList.add(currentTheme);
-
-        if (currentTheme === 'dark-theme') {
-            toggleSwitch.checked = true;
-        }
-    }
-
-    // Funzione che scambia i temi al click sul checkbox
-    function switchTheme(e) {
-        if (e.target.checked) {
-            document.body.classList.add('dark-theme');
-            localStorage.setItem('theme', 'dark-theme'); // Salva la preferenza
-        } else {
-            document.body.classList.remove('dark-theme');
-            localStorage.setItem('theme', 'light-theme'); // Salva la preferenza
-        }    
-    }
-
-    // Resta in ascolto dei cambiamenti del checkbox
-    toggleSwitch.addEventListener('change', switchTheme, false);
-});
-
-	</script>
-
-<!---------------------------------------------------------------->
-	
-    
-    <!-- 2. BLOCCO CENTRALE (A METÀ) -->
-    <div style="display: flex; gap: 5px; align-items: center; margin: 0 auto;">
-        <b>FOR ARDUINO extern "C"</b>
-        <button onclick="loadtemplate();">Example template</button>
-        <button id="savetemplate">Export template</button>
-    </div>
-    
-    <!-- 3. BLOCCO DI DESTRA -->
-    <div style="text-align: right;">
-        <a href="https://github.com" style="white-space: nowrap;">SOURCE CODE OF THIS PAGE</a>
-    </div>
-
-</div>
-<hr>
-
-    <script>
-function loadtemplate() {
-  fetch("arduino-forum/ledon/ledon.S")
-    .then(response => response.text())
-    .then(text => {
-      document.getElementById("in-asm").value = text;
-    })
-    .catch(error => {
-      console.error("Errore nel caricamento del file:", error);
-    });
-}
-
-
-	  	document.getElementById("savetemplate").addEventListener("click", function () {
-  const hexText = document.getElementById("in-asm").value;
-  const blob = new Blob([hexText], { type: "application/octet-stream" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "template.S";
-  a.click();
-  URL.revokeObjectURL(url);
-});
-    </script>
-
-
-
-
 
 <!-- ================= CONSOLE UNIFICATA UPLOAD + SERIALE ================= -->
 <div id="avr-console-box" style="font-family: monospace; background: #0f172a; color: #38bdf8; border: 2px solid #334155; border-radius: 6px; padding: 10px; margin: 12px 0;">
@@ -717,7 +512,209 @@ async function sendSerialText() {
 	  
 
 
-	  
+
+
+  Upload to :<button arduino-uploader="" board="uno" verify="" >Arduino UNO R3<span class="upload-progress"></span></button>
+
+  <button arduino-uploader="" board="proMini" verify="" >Arduino Pro Mini<span class="upload-progress"></span></button>
+
+  <button arduino-uploader="" board="nano" verify="" >Arduino Nano<span class="upload-progress"></span></button>
+
+  <button arduino-uploader="" board="nanoOldBootloader" verify="" >ATmega328P (Old Bootloader)<span class="upload-progress"></span></button>
+
+  <button arduino-uploader="" board="lgt8f328p" verify="" >LGT8F328P<span class="upload-progress"></span></button>
+<hr>
+  <div class="w3-row w3-border">
+<div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 10px; flex-wrap: wrap;">
+    
+    <!-- 1. BLOCCO DI SINISTRA -->
+    <div style="display: flex; gap: 5px; align-items: center;">
+        <input type="file" onchange="costyasm(this.files)">
+        <button id="downloadAsmBtn">💾 Scarica ASM</button> 
+    </div>
+
+<!-------------------------------------------------------------------->
+<!-- Selettore Switch per il Tema Scuro -->
+<div class="theme-switch-wrapper">
+    <label class="theme-switch" for="checkbox-theme">
+        <input type="checkbox" id="checkbox-theme" />
+        <div class="slider round"></div>
+    </label>
+    <span class="theme-text">Dark Theme</span>
+</div>
+
+	<style>
+		/* Stile base per lo switch (Checkbox personalizzato) */
+.theme-switch-wrapper {
+    display: flex;
+    align-items: center;
+    margin: 15px 0;
+    font-family: sans-serif;
+}
+.theme-switch {
+    display: inline-block;
+    height: 24px;
+    position: relative;
+    width: 50px;
+    margin-right: 10px;
+}
+.theme-switch input {
+    display: none;
+}
+.slider {
+    background-color: #ccc;
+    bottom: 0;
+    cursor: pointer;
+    left: 0;
+    position: relative;
+    right: 0;
+    top: 0;
+    transition: .4s;
+    height: 24px;
+    width: 50px;
+}
+.slider:before {
+    background-color: #fff;
+    bottom: 4px;
+    content: "";
+    height: 16px;
+    left: 4px;
+    position: absolute;
+    transition: .4s;
+    width: 16px;
+}
+input:checked + .slider {
+    background-color: #2196F3;
+}
+input:checked + .slider:before {
+    transform: translateX(26px);
+}
+.slider.round {
+    border-radius: 34px;
+}
+.slider.round:before {
+    border-radius: 50%;
+}
+.theme-text {
+    font-size: 14px;
+    color: #333;
+    transition: color 0.3s;
+}
+
+/* ========================================================================== */
+/* VARIANTI DI STILE PER IL TEMA SCURO (DARK MODE STYLE) */
+/* ========================================================================== */
+
+/* Sfondo del body in stile editor di codice moderno */
+body.dark-theme {
+    background-color: #1e1e1e !important;
+    color: #d4d4d4 !important;
+}
+
+/* Testo etichetta in modalità scura */
+body.dark-theme .theme-text {
+    color: #fff;
+}
+
+/* Area dei testi, codice sorgente o fogli di testo generati */
+body.dark-theme textarea, 
+body.dark-theme code, 
+body.dark-theme pre,
+body.dark-theme [contenteditable="true"] {
+    background-color: #252526 !important;
+    color: #85c1e9 !important; /* Colore azzurro codice */
+    border-color: #3c3c3c !important;
+}
+
+/* Modifica i box dei tutorial o le tabelle delle feature */
+body.dark-theme table, 
+body.dark-theme td, 
+body.dark-theme th {
+    background-color: #2d2d2d !important;
+    color: #ffffff !important;
+    border: 1px solid #444 !important;
+}
+
+/* Gestione delle ombre delle iframe o video per staccare dal fondo scuro */
+body.dark-theme iframe {
+    box-shadow: 10px 10px 15px rgba(0, 0, 0, 0.6) !important;
+}
+
+	</style>
+
+	<script>
+document.addEventListener('DOMContentLoaded', (event) => {
+    const toggleSwitch = document.querySelector('#checkbox-theme');
+    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+
+    // Se l'utente aveva già scelto il tema scuro in precedenza, lo riattiva
+    if (currentTheme) {
+        document.body.classList.add(currentTheme);
+
+        if (currentTheme === 'dark-theme') {
+            toggleSwitch.checked = true;
+        }
+    }
+
+    // Funzione che scambia i temi al click sul checkbox
+    function switchTheme(e) {
+        if (e.target.checked) {
+            document.body.classList.add('dark-theme');
+            localStorage.setItem('theme', 'dark-theme'); // Salva la preferenza
+        } else {
+            document.body.classList.remove('dark-theme');
+            localStorage.setItem('theme', 'light-theme'); // Salva la preferenza
+        }    
+    }
+
+    // Resta in ascolto dei cambiamenti del checkbox
+    toggleSwitch.addEventListener('change', switchTheme, false);
+});
+
+	</script>
+
+<!---------------------------------------------------------------->
+	
+    
+    <!-- 2. BLOCCO CENTRALE (A METÀ) -->
+    <div style="display: flex; gap: 5px; align-items: center; margin: 0 auto;">
+        <b>FOR ARDUINO extern "C"</b>
+        <button onclick="loadtemplate();">Example template</button>
+        <button id="savetemplate">Export template</button>
+    </div>
+    
+    <!-- 3. BLOCCO DI DESTRA -->
+    <div style="text-align: right;">
+        <a href="https://github.com" style="white-space: nowrap;">SOURCE CODE OF THIS PAGE</a>
+    </div>
+
+</div>
+<hr>
+
+    <script>
+function loadtemplate() {
+  fetch("arduino-forum/ledon/ledon.S")
+    .then(response => response.text())
+    .then(text => {
+      document.getElementById("in-asm").value = text;
+    })
+    .catch(error => {
+      console.error("Errore nel caricamento del file:", error);
+    });
+}
+
+
+	  	document.getElementById("savetemplate").addEventListener("click", function () {
+  const hexText = document.getElementById("in-asm").value;
+  const blob = new Blob([hexText], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "template.S";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+    </script>
 	  
   <div id="first-asm" class="w3-container w3-half w3-red">
 
