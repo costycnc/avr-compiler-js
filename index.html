@@ -851,6 +851,89 @@ function caricaVersione(buttonElement) {
 
 	<!--     bbbbbbb   -->
 
+
+	  <div class="w3-container w3-third w3-border">
+   <p><a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
+	   <a href="https://costycnc.github.io/avr-compiler-js/usart-rx-int/">Tutorial</a> &nbsp;&nbsp;  
+	   <a href="https://www.youtube.com/shorts/qhzbllYnHjg" target="_blank">video</a>
+       &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a></p>
+    <textarea style="left:0%;width:100%;height:300px">
+; ==============================================================================
+; UART TRANSMITTER - Invia 'A' a 115200 baud (Solo indirizzi e bit)
+; ==============================================================================
+.org 0x0000
+    rjmp RESET
+
+.org 0x0060
+RESET:
+    ; 1. Imposta il pin TX (PD1) come output
+    sbi 0x0A, 1       ; DDRD (0x0A), bit 1 (PD1) = 1
+
+    ; 2. Imposta U2X0 per la modalità Double Speed (necessario per 115200)
+    ldi r16, 2        ; UCSR0A (0xC0) = 00000010 (bit 1 U2X0 = 1)
+    sts 0xC0, r16
+
+    ; 3. Configura USART a 115200 baud (16 MHz, Double Speed)
+    ldi r16, 16       ; UBRR0L (0xC4) = 16 (16MHz / (8 * 115200) - 1 = 16.3 -> 16)
+    sts 0xC4, r16
+    ldi r16, 0        ; UBRR0H (0xC5) = 0
+    sts 0xC5, r16
+
+    ; 4. Abilita TX (Trasmissione)
+    ldi r16, 8        ; UCSR0B (0xC1) = 00001000 (bit 3 TXEN0 = 1)
+    sts 0xC1, r16
+
+    ; 5. Imposta formato frame: 8 bit, 1 stop, no parity (8-N-1)
+    ldi r16, 6        ; UCSR0C (0xC2) = 00000110
+    sts 0xC2, r16
+
+LOOP:
+    ; 6. Invia il carattere 'A' (65 decimale)
+    ldi r16, 65       ; 'A'
+WAIT_TX:
+    lds r17, 0xC0     ; Leggi UCSR0A
+    sbrs r17, 5       ; Salta se il bit 5 è impostato (buffer vuoto)
+    rjmp WAIT_TX
+    sts 0xC6, r16     ; Scrivi UDR0 per inviare 'A'
+
+    ; 7. Invia il carattere 'a capo' (10 decimale)
+    ldi r16, 10       ; '\n'
+WAIT_TX2:
+    lds r17, 0xC0
+    sbrs r17, 5
+    rjmp WAIT_TX2
+    sts 0xC6, r16     ; Scrivi UDR0 per inviare '\n'
+
+    ; 8. Ritardo (circa 1 secondo)
+    ldi r18, 100
+DELAY1:
+    ldi r19, 255
+DELAY2:
+    ldi r20, 255
+DELAY3:
+    dec r20
+    brne DELAY3
+    dec r19
+    brne DELAY2
+    dec r18
+    brne DELAY1
+
+    rjmp LOOP         ; Ripeti per sempre
+    </textarea>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
 	
 	  <div class="w3-container w3-third w3-border">
    <p><a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
