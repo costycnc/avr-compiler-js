@@ -994,52 +994,29 @@ SALTA_DECINE:
   URL.revokeObjectURL(url);
 });
 
-		 /* <div class="w3-container w3-third w3-border">
-   <p><a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
-	   <b>FOR ARDUINO extern "C"</b><a href="#" id="btn-salva-codice">💾 Scarica led_on.S</a>
-       &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a></p>
-    <textarea style="left:0%;width:100%;height:300px">*/	
-</script>
-
-
 	
+</script>
 
 		  <div class="w3-container w3-third w3-border">
    <p><a href="#init"><button onclick='caricaVersione(this);'>Assemble</button></a>&nbsp;&nbsp;  
-	   <a href="https://costycnc.github.io/avr-compiler-js/usart-rx-int/">Tutorial</a> &nbsp;&nbsp;  
-	   <a href="https://www.youtube.com/shorts/qhzbllYnHjg" target="_blank">video</a>
+	   <b>FOR ARDUINO extern "C"</b><a href="#" id="btn-salva-codice">💾 Scarica led_on.S</a>
        &nbsp;&nbsp;<a href="https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf">Datasheet</a></p>
     <textarea style="left:0%;width:100%;height:300px">
 
-/* 
-===================================================================
-1. ARDUINO CODE (.ino file)
-   Copy and paste this code into your main Arduino sketch tab.
-===================================================================
-extern "C" { 
-    void led_on(); 
-}
+;     ARDUINO CODE (.ino file)
+;     Copy and paste this code into your main Arduino sketch tab.		
+;     extern "C" { void led_on(); }
+;     void setup() {led_on();} // Calls the Assembly routine once
+;     void loop() {}// Left empty: the Assembly function will handle execution
 
-void setup() {
-    led_on(); // Calls the Assembly routine once
-}
+;    ASSEMBLY CODE (.S file) 
+;    inside the same folder as your main .ino file.
 
-void loop() {
-    // Left empty: the Assembly function will handle execution
-}
-
-
- ===================================================================
- 2. ASSEMBLY CODE (.S file)
- Click the "Export template" button to save this file 
- inside the same folder as your main .ino file.
- ===================================================================
-*/
-.global led_on
-led_on:
-    sbi 0x04, 5    ; Cabinet 4, switch 5 UP: Pin D13 becomes a power output
-    sbi 0x05, 5    ; Cabinet 5, switch 5 UP: Light is ON at full brightness!
-    ret            ; End of function: go back to the main program
+;    .global led_on
+;    led_on:
+;       sbi 0x04, 5    ; Cabinet 4, switch 5 UP: Pin D13 becomes a power output
+;       sbi 0x05, 5    ; Cabinet 5, switch 5 UP: Light is ON at full brightness!
+;       ret            ; End of function: go back to the main program
     </textarea>
   </div>
 
