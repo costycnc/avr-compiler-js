@@ -503,70 +503,8 @@ function loadtemplate() {
     </script>
 
 
-	  
-  <div id="first-asm" class="w3-container w3-half w3-red">
 
-  <p><button onclick="start('in-asm');">Assemble</button> <a href="https://www.youtube.com/shorts/n9jkkUmEvIY" target="_blank"><button>watch video</button></a> </p>
 
-    <textarea id="in-asm" style="width:100%;height:500px">
-.org 0
-    rjmp start
-
-.org 0x68
-start:
-    sbi 4,5     ; [SETUP] Activate physical line D13 (like a TTL chip)
-    sbi 5,5     ; [POWER] Send current to line D13 (Turns the LED ON)
-loop:
-    rjmp loop   ; Keep the current flowing forever
-
-; ==============================================================================
-; QUICK GUIDE: HOW TO CUSTOMIZE THIS CIRCUIT (TTL Chip Style)
-; ==============================================================================
-; No programming skills needed. Look at this code as a box of physical hardware 
-; switches. Each switch performs exactly one physical job.
-;
-; THE COMMAND CHEAT SHEET:
-; * sbi (Set / Connect)   -> Flip switch UP to ON. Electricity flows.
-; * cbi (Clear / Disconnect) -> Flip switch DOWN to OFF. Cuts the power.
-;
-; YOUR CHIP NUMBERS (The wiring map):
-; The first number chooses the WIRE GROUP, the second number picks the PHYSICAL PIN.
-;
-; Group 4 [DDRB]  -> Sets the direction (0 = Listen / Input, 1 = Talk / Output)
-; Group 5 [PORTB] -> Injects energy (0 = 0 Volts, 1 = 5 Volts)
-; Number 5        -> Identifies the specific line wired to the built-in LED (Pin D13)
-;
-; ------------------------------------------------------------------------------
-; WANT TO CUSTOMIZE IT? HERE IS WHAT YOU CAN DO RIGHT NOW:
-; ------------------------------------------------------------------------------
-; 
-; TO TURN THE LED OFF:
-; Replace "sbi 5,5" with "cbi 5,5" -> This cuts the power to the LED pin.
-;
-; TO CHANGE THE PIN (Use lines D8, D9, D10, D11, or D12):
-; Change the last number (the switch) in both main commands:
-; Line D8  -> use number 0  (Example: sbi 4,0 and sbi 5,0)
-; Line D9  -> use number 1
-; Line D10 -> use number 2
-; Line D11 -> use number 3
-; Line D12 -> use number 4
-; Line D13 -> use number 5 (The default built-in LED)
-; ==============================================================================
-
-    </textarea> 
-
-  </div>
-
-  <div class="w3-container w3-half w3-blue">
-
-  <p><button id="btn-dasm">DisAssemble</button>  <input type="file" onchange="loadhex(this.files)"><button id="downloadHexBtn">💾 Scarica HEX</button>
-</p>
-
-    <textarea id="out-hex" style="width:100%;height:500px"></textarea>  
-
-  </div>
-
-</div>
 
 <!-- ================= CONSOLE UNIFICATA UPLOAD + SERIALE ================= -->
 <div id="avr-console-box" style="font-family: monospace; background: #0f172a; color: #38bdf8; border: 2px solid #334155; border-radius: 6px; padding: 10px; margin: 12px 0;">
@@ -761,6 +699,89 @@ async function sendSerialText() {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	  
+
+
+	  
+	  
+  <div id="first-asm" class="w3-container w3-half w3-red">
+
+  <p><button onclick="start('in-asm');">Assemble</button> <a href="https://www.youtube.com/shorts/n9jkkUmEvIY" target="_blank"><button>watch video</button></a> </p>
+
+    <textarea id="in-asm" style="width:100%;height:500px">
+.org 0
+    rjmp start
+
+.org 0x68
+start:
+    sbi 4,5     ; [SETUP] Activate physical line D13 (like a TTL chip)
+    sbi 5,5     ; [POWER] Send current to line D13 (Turns the LED ON)
+loop:
+    rjmp loop   ; Keep the current flowing forever
+
+; ==============================================================================
+; QUICK GUIDE: HOW TO CUSTOMIZE THIS CIRCUIT (TTL Chip Style)
+; ==============================================================================
+; No programming skills needed. Look at this code as a box of physical hardware 
+; switches. Each switch performs exactly one physical job.
+;
+; THE COMMAND CHEAT SHEET:
+; * sbi (Set / Connect)   -> Flip switch UP to ON. Electricity flows.
+; * cbi (Clear / Disconnect) -> Flip switch DOWN to OFF. Cuts the power.
+;
+; YOUR CHIP NUMBERS (The wiring map):
+; The first number chooses the WIRE GROUP, the second number picks the PHYSICAL PIN.
+;
+; Group 4 [DDRB]  -> Sets the direction (0 = Listen / Input, 1 = Talk / Output)
+; Group 5 [PORTB] -> Injects energy (0 = 0 Volts, 1 = 5 Volts)
+; Number 5        -> Identifies the specific line wired to the built-in LED (Pin D13)
+;
+; ------------------------------------------------------------------------------
+; WANT TO CUSTOMIZE IT? HERE IS WHAT YOU CAN DO RIGHT NOW:
+; ------------------------------------------------------------------------------
+; 
+; TO TURN THE LED OFF:
+; Replace "sbi 5,5" with "cbi 5,5" -> This cuts the power to the LED pin.
+;
+; TO CHANGE THE PIN (Use lines D8, D9, D10, D11, or D12):
+; Change the last number (the switch) in both main commands:
+; Line D8  -> use number 0  (Example: sbi 4,0 and sbi 5,0)
+; Line D9  -> use number 1
+; Line D10 -> use number 2
+; Line D11 -> use number 3
+; Line D12 -> use number 4
+; Line D13 -> use number 5 (The default built-in LED)
+; ==============================================================================
+
+    </textarea> 
+
+  </div>
+
+  <div class="w3-container w3-half w3-blue">
+
+  <p><button id="btn-dasm">DisAssemble</button>  <input type="file" onchange="loadhex(this.files)"><button id="downloadHexBtn">💾 Scarica HEX</button>
+</p>
+
+    <textarea id="out-hex" style="width:100%;height:500px"></textarea>  
+
+  </div>
+
+</div>
 	  
 <div class="w3-row">
 	
